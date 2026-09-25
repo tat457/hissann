@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ひっさんマスター 🧮〜四則計算の筆算解説＆練習アプリ〜</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: #f0fdf4;
+        }
+        
+        .digit-cell {
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+        .highlight-active {
+            background-color: #fef08a !important;
+            border-color: #eab308 !important;
+            transform: scale(1.08);
+            box-shadow: 0 4px 12px rgba(234, 179, 8, 0.3);
+            z-index: 10;
+        }
+        .highlight-carry {
+            background-color: #fbcfe8 !important;
+            border-color: #db2777 !important;
+            color: #be185d !important;
+            font-weight: 800;
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col justify-between">
+
+    <!-- ヘッダー -->
+    <header class="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/20 p-2 rounded-2xl backdrop-blur-md">
+                    <i class="fa-solid font-bold fa-calculator text-2xl sm:text-3xl text-yellow-300"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold tracking-wide">ひっさんマスター</h1>
+                    <p class="text-xs text-emerald-100 hidden sm:block">四則計算（＋ − × ÷）の筆算が楽しくわかる！</p>
+                </div>
+            </div>
+
+            <!-- モード切り替えボタン -->
+            <div class="flex bg-emerald-800/40 p-1 rounded-xl backdrop-blur-sm border border-white/20">
+                <button id="mode-learn-btn" onclick="setMode('learn')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-white text-emerald-700 shadow-md">
+                    <i class="fa-solid fa-lightbulb text-yellow-500"></i>
+                    <span>解説モード</span>
+                </button>
+                <button id="mode-practice-btn" onclick="setMode('practice')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-white hover:bg-white/10">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span>練習モード</span>
+                </button>
+                <button id="mode-test-btn" onclick="setMode('test')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-white hover:bg-white/10">
+                    <i class="fa-solid fa-trophy text-amber-300"></i>
+                    <span>テストモード</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="max-w-5xl mx-auto px-4 py-6 w-full flex-grow">
+
+        <!-- 四則演算の選択タブ -->
+        <div class="grid grid-cols-4 gap-2 mb-6">
+            <button onclick="setOp('add')" id="op-add-btn" class="op-btn py-3 px-2 rounded-2xl bg-white border-2 border-emerald-500 text-emerald-700 font-bold text-center shadow-md transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 scale-105">
+                <span class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg font-black">+</span>
+                <span class="text-xs sm:text-base">たし算</span>
+            </button>
+            <button onclick="setOp('sub')" id="op-sub-btn" class="op-btn py-3 px-2 rounded-2xl bg-white border-2 border-slate-200 text-slate-600 font-bold text-center shadow-sm hover:shadow-md transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+                <span class="w-8 h-8 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center text-lg font-black">−</span>
+                <span class="text-xs sm:text-base">ひき算</span>
+            </button>
+            <button onclick="setOp('mul')" id="op-mul-btn" class="op-btn py-3 px-2 rounded-2xl bg-white border-2 border-slate-200 text-slate-600 font-bold text-center shadow-sm hover:shadow-md transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+                <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-lg font-black">×</span>
+                <span class="text-xs sm:text-base">かけ算</span>
+            </button>
+            <button onclick="setOp('div')" id="op-div-btn" class="op-btn py-3 px-2 rounded-2xl bg-white border-2 border-slate-200 text-slate-600 font-bold text-center shadow-sm hover:shadow-md transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+                <span class="w-8 h-8 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-lg font-black">÷</span>
+                <span class="text-xs sm:text-base">わり算</span>
+            </button>
+        </div>
+
+        <!-- 問題のコントロールパネル -->
+        <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200/80 mb-6 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block w-full sm:w-auto">レベル:</span>
+                <div class="flex gap-1.5">
+                    <button onclick="setDifficulty('easy')" id="diff-easy" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">かんたん</button>
+                    <button onclick="setDifficulty('medium')" id="diff-medium" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">ふつう</button>
+                    <button onclick="setDifficulty('hard')" id="diff-hard" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">むずかしい</button>
+                </div>
+            </div>
+
+            <!-- カスタム入力フォーム -->
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <div class="flex items-center bg-slate-100 p-1.5 rounded-2xl border border-slate-200 gap-1 text-sm font-bold flex-1 sm:flex-none">
+                    <input type="number" id="input-num1" value="48" class="w-16 text-center bg-white rounded-xl py-1 border border-slate-300 focus:outline-emerald-500 font-mono text-base">
+                    <span id="op-symbol-display" class="px-1 text-slate-600 font-extrabold">+</span>
+                    <input type="number" id="input-num2" value="37" class="w-16 text-center bg-white rounded-xl py-1 border border-slate-300 focus:outline-emerald-500 font-mono text-base">
+                    <button onclick="applyCustomProblem()" class="ml-1 px-3 py-1 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition">けいさん</button>
+                </div>
+                <button onclick="generateRandomProblem()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-2xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+                    <i class="fa-solid fa-dice"></i>
+                    <span>べつのもんだい</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- メイン表示領域（筆算ボード ＋ 解説メッセージ） -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- 左側：筆算ボード -->
+            <div class="lg:col-span-7 bg-white rounded-3xl p-6 shadow-md border border-slate-200 relative overflow-hidden flex flex-col items-center justify-center min-h-[360px]">
+                <div id="place-value-header" class="flex gap-2 sm:gap-4 mb-3 text-xs font-bold text-slate-400 border-b border-dashed border-slate-200 pb-2">
+                </div>
+
+                <div id="calculation-board" class="font-mono text-2xl sm:text-4xl font-extrabold text-slate-800 my-auto flex flex-col items-end gap-1 w-full max-w-sm">
+                </div>
+
+                <div id="practice-feedback" class="mt-4 hidden text-center">
+                    <p id="practice-msg" class="text-sm font-bold text-slate-600"></p>
+                </div>
+            </div>
+
+            <!-- 右側：ステップ解説 / チュートリアルコントロール -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+                
+                <!-- 解説吹き出しカード -->
+                <div id="explanation-card" class="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200/80 rounded-3xl p-5 shadow-sm relative">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div id="card-icon-bg" class="w-10 h-10 rounded-2xl bg-amber-400 text-white flex items-center justify-center font-bold text-xl shadow-md">
+                            <i id="card-icon" class="fa-solid fa-graduation-cap"></i>
+                        </div>
+                        <div>
+                            <span id="card-badge" class="text-xs font-extrabold text-amber-700 uppercase tracking-wide">解説・ヒント</span>
+                            <h3 id="step-title" class="text-base font-bold text-slate-800">一の位をけいさんしよう</h3>
+                        </div>
+                    </div>
+
+                    <p id="step-description" class="text-sm text-slate-700 leading-relaxed font-medium min-h-[60px]">
+                        まずはいちばん右の「一の位」から計算をはじめるよ！
+                    </p>
+
+                    <div id="step-math-card" class="mt-3 bg-white/80 backdrop-blur-sm border border-amber-200 rounded-2xl p-2.5 text-center shadow-inner hidden">
+                        <span id="step-math-text" class="font-mono text-lg font-extrabold text-amber-800">8 + 7 = 15</span>
+                    </div>
+                </div>
+
+                <!-- ステップ操作コントローラー（解説モード用） -->
+                <div id="learn-controls" class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-500 px-1">
+                        <span>進みあいこと: <span id="step-counter" class="text-emerald-600 font-extrabold">1</span> / <span id="total-steps">5</span></span>
+                        <div class="flex items-center gap-1">
+                            <input type="checkbox" id="auto-speak" class="rounded text-emerald-600 focus:ring-emerald-500" checked>
+                            <label for="auto-speak" class="cursor-pointer">効果音をならす</label>
+                        </div>
+                    </div>
+
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="bg-emerald-500 h-full w-1/5 transition-all duration-300 rounded-full"></div>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-2 pt-1">
+                        <button onclick="firstStep()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex flex-col items-center gap-1">
+                            <i class="fa-solid fa-backward-step"></i>
+                            <span>さいしょ</span>
+                        </button>
+                        <button onclick="prevStep()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex flex-col items-center gap-1">
+                            <i class="fa-solid fa-chevron-left"></i>
+                            <span>まえへ</span>
+                        </button>
+                        <button onclick="nextStep()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex flex-col items-center gap-1 shadow-md shadow-emerald-200">
+                            <i class="fa-solid fa-chevron-right"></i>
+                            <span>つぎへ</span>
+                        </button>
+                        <button id="play-btn" onclick="toggleAutoPlay()" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition flex flex-col items-center gap-1 shadow-md shadow-amber-100">
+                            <i id="play-icon" class="fa-solid fa-play"></i>
+                            <span id="play-text">じどう</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 練習モード用コントローラー -->
+                <div id="practice-controls" class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 hidden flex flex-col gap-3">
+                    <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-pen-nib text-emerald-600"></i>
+                        <span>自分でやってみよう！</span>
+                    </h4>
+                    <p class="text-xs text-slate-500 leading-normal">
+                        黄色く光っているマスに正しい数字を入れてね。下の数字ボタンかキーボードで入力できます！
+                    </p>
+
+                    <!-- オン画面数字キーパッド -->
+                    <div class="grid grid-cols-5 gap-1.5 pt-1">
+                        <button onclick="pressKey(1)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">1</button>
+                        <button onclick="pressKey(2)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">2</button>
+                        <button onclick="pressKey(3)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">3</button>
+                        <button onclick="pressKey(4)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">4</button>
+                        <button onclick="pressKey(5)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">5</button>
+                        <button onclick="pressKey(6)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">6</button>
+                        <button onclick="pressKey(7)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">7</button>
+                        <button onclick="pressKey(8)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">8</button>
+                        <button onclick="pressKey(9)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">9</button>
+                        <button onclick="pressKey(0)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">0</button>
+                    </div>
+
+                    <div class="flex gap-2 pt-1">
+                        <button onclick="backspaceKey()" class="w-1/3 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-2xl transition text-xs flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-backspace"></i>
+                            <span>けす</span>
+                        </button>
+                        <button onclick="checkPracticeAnswer()" class="w-2/3 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl shadow-md transition text-sm flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-check-circle"></i>
+                            <span>こたえあわせ</span>
+                        </button>
+                    </div>
+
+                    <button onclick="giveHint()" class="w-full py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold rounded-xl transition text-xs flex items-center justify-center gap-1 border border-amber-200">
+                        <i class="fa-solid fa-lightbulb"></i>
+                        <span>ヒントをみる</span>
+                    </button>
+                </div>
+
+                <!-- テストモード用コントローラー -->
+                <div id="test-controls" class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 hidden flex flex-col gap-3">
+                    <div class="flex items-center justify-between bg-amber-50 p-3 rounded-2xl border border-amber-200">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-fire text-orange-500 text-xl"></i>
+                            <div>
+                                <div class="text-[10px] font-bold text-slate-400">れんぞくせいかい</div>
+                                <div class="text-lg font-extrabold text-slate-800"><span id="test-streak" class="text-orange-500 text-xl">0</span> 問</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 border-l border-amber-200 pl-4">
+                            <i class="fa-solid fa-star text-yellow-500 text-xl"></i>
+                            <div>
+                                <div class="text-[10px] font-bold text-slate-400">ごうけいスコア</div>
+                                <div class="text-lg font-extrabold text-slate-800"><span id="test-score" class="text-emerald-600 text-xl">0</span> pt</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="text-xs text-slate-500 leading-normal">
+                        ヒントなしで最後まで解いてみよう！マスを入力して「一括答えあわせ」を押してね。
+                    </p>
+
+                    <!-- オン画面数字キーパッド (テストモード用) -->
+                    <div class="grid grid-cols-5 gap-1.5 pt-1">
+                        <button onclick="pressKey(1)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">1</button>
+                        <button onclick="pressKey(2)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">2</button>
+                        <button onclick="pressKey(3)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">3</button>
+                        <button onclick="pressKey(4)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">4</button>
+                        <button onclick="pressKey(5)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">5</button>
+                        <button onclick="pressKey(6)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">6</button>
+                        <button onclick="pressKey(7)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">7</button>
+                        <button onclick="pressKey(8)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">8</button>
+                        <button onclick="pressKey(9)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">9</button>
+                        <button onclick="pressKey(0)" class="py-3 bg-slate-100 hover:bg-emerald-100 text-slate-800 font-extrabold rounded-xl text-lg sm:text-xl shadow-sm border border-slate-200 active:scale-95 transition">0</button>
+                    </div>
+
+                    <div class="flex gap-2 pt-1">
+                        <button onclick="backspaceKey()" class="w-1/3 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-2xl transition text-xs flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-backspace"></i>
+                            <span>けす</span>
+                        </button>
+                        <button onclick="checkTestAnswer()" class="w-2/3 py-3 bg-amber-500 hover:bg-amber-600 text-white font-extrabold rounded-2xl shadow-lg transition text-base flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>一括答えあわせ</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 下部：筆算のコツカード -->
+        <section class="mt-8 bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+            <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-star text-yellow-400"></i>
+                <span id="guide-title">たし算の筆算のポイント</span>
+            </h3>
+            <div id="guide-content" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+            </div>
+        </section>
+
+    </main>
+
+    <!-- トースト通知モーダル -->
+    <div id="toast-modal" class="fixed top-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-5 py-3 rounded-2xl shadow-xl z-50 transition-all duration-300 opacity-0 pointer-events-none flex items-center gap-2 text-sm font-bold">
+        <i class="fa-solid fa-circle-info text-amber-400"></i>
+        <span id="toast-message"></span>
+    </div>
+
+    <!-- フッター -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
+        <p>© 2026 ひっさんマスター - 小学生・算数学習支援ツール</p>
+    </footer>
+
+    <script>
+        // --- グローバル状態変数 ---
+        let currentOp = 'add';
+        let currentMode = 'learn';
+        let currentDifficulty = 'easy';
+        let num1 = 48;
+        let num2 = 37;
+        let steps = [];
+        let currentStepIndex = 0;
+        let autoPlayTimer = null;
+        let toastTimer = null;
+        let audioCtx = null;
+        let lastFocusedInput = null;
+        let testScore = 0;
+        let testStreak = 0;
+
+        // --- Web Audio API による効果音再生 ---
+        function playSound(type) {
+            const autoSpeak = document.getElementById('auto-speak');
+            if (autoSpeak && !autoSpeak.checked) return;
+
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'step') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'success') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.1);
+                    osc.frequency.setValueAtTime(783.99, now + 0.2);
+                    osc.frequency.setValueAtTime(1046.50, now + 0.3);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.setValueAtTime(180, now + 0.15);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                }
+            } catch (e) {
+                console.error("Audio error:", e);
+            }
+        }
+
+        // トースト通知表示
+        function showToast(message) {
+            const modal = document.getElementById('toast-modal');
+            const msg = document.getElementById('toast-message');
+            if (!modal || !msg) return;
+            
+            msg.innerText = message;
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                modal.classList.add('opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        // 1. たし算ステップ生成
+        function buildAdditionSteps() {
+            const str1 = num1.toString();
+            const str2 = num2.toString();
+            const maxLen = Math.max(str1.length, str2.length);
+
+            steps.push({
+                title: "問題の確認と位をそろえる",
+                desc: `${num1} + ${num2} の計算をするよ。まずは一の位、十の位…と「位（くらい）」をきれいにそろえて書こう！`,
+                math: `${num1} + ${num2}`,
+                activeCols: [],
+                carries: {},
+                answers: {}
+            });
+
+            let carries = {};
+            let answers = {};
+            let currentCarry = 0;
+
+            for (let i = 0; i < maxLen; i++) {
+                const d1 = parseInt(str1[str1.length - 1 - i] || '0');
+                const d2 = parseInt(str2[str2.length - 1 - i] || '0');
+                const colIdx = maxLen - i;
+
+                const sum = d1 + d2 + currentCarry;
+                const digitAns = sum % 10;
+                const nextCarry = Math.floor(sum / 10);
+
+                const placeName = i === 0 ? "一の位" : (i === 1 ? "十の位" : (i === 2 ? "百の位" : `${Math.pow(10, i)}の位`));
+                let mathText = currentCarry > 0 ? `${currentCarry} (くり上がり) + ${d1} + ${d2} = ${sum}` : `${d1} + ${d2} = ${sum}`;
+
+                steps.push({
+                    title: `${placeName}の計算`,
+                    desc: `${placeName}を計算するよ。${mathText} だね。`,
+                    math: mathText,
+                    activeCols: [colIdx],
+                    carries: { ...carries },
+                    answers: { ...answers }
+                });
+
+                answers[colIdx] = digitAns;
+                if (nextCarry > 0) {
+                    carries[colIdx - 1] = nextCarry;
+                }
+
+                steps.push({
+                    title: `${placeName}の記入` + (nextCarry > 0 ? "とくり上がり" : ""),
+                    desc: nextCarry > 0 
+                        ? `答えの ${digitAns} を${placeName}に書いて、くり上がった ${nextCarry} を次の左の位の上に小さくメモしよう！`
+                        : `答えの ${digitAns} を${placeName}に書こう！`,
+                    math: `${sum} ➔ 答えに ${digitAns}`,
+                    activeCols: [colIdx],
+                    carries: { ...carries },
+                    answers: { ...answers }
+                });
+
+                currentCarry = nextCarry;
+            }
+
+            if (currentCarry > 0) {
+                answers[0] = currentCarry;
+                steps.push({
+                    title: "さいごのくり上がり",
+                    desc: `さいごに繰り上がった ${currentCarry} を一番左に書こう！`,
+                    math: `繰り上がり ${currentCarry}`,
+                    activeCols: [0],
+                    carries: { ...carries },
+                    answers: { ...answers }
+                });
+            }
+
+            steps.push({
+                title: "完成！🎉",
+                desc: `すべての位の計算がおわったよ！ 答えは ${num1 + num2} です！`,
+                math: `${num1} + ${num2} = ${num1 + num2}`,
+                activeCols: [],
+                carries: { ...carries },
+                answers: { ...answers },
+                isComplete: true
+            });
+        }
+
+        // 2. ひき算ステップ生成
+        function buildSubtractionSteps() {
+            const str1 = num1.toString();
+            const str2 = num2.toString();
+            const maxLen = Math.max(str1.length, str2.length);
+
+            steps.push({
+                title: "問題の確認と位をそろえる",
+                desc: `${num1} − ${num2} の計算をするよ。上から下をひくよ。位をきれいにそろえて書こう！`,
+                math: `${num1} − ${num2}`,
+                activeCols: [],
+                borrows: {},
+                answers: {}
+            });
+
+            let borrows = {};
+            let answers = {};
+            let digits1 = str1.split('').map(Number);
+
+            for (let i = 0; i < maxLen; i++) {
+                const colIdx = maxLen - i;
+                const idx1 = str1.length - 1 - i;
+                let d1 = digits1[idx1] !== undefined ? digits1[idx1] : 0;
+                const d2 = parseInt(str2[str2.length - 1 - i] || '0');
+
+                const placeName = i === 0 ? "一の位" : (i === 1 ? "十の位" : (i === 2 ? "百の位" : `${Math.pow(10, i)}の位`));
+
+                if (d1 < d2) {
+                    let k = idx1 - 1;
+                    while (k >= 0 && digits1[k] === 0) {
+                        k--;
+                    }
+                    digits1[k] -= 1;
+                    borrows[maxLen - (str1.length - 1 - k)] = digits1[k];
+
+                    for (let m = k + 1; m < idx1; m++) {
+                        digits1[m] = 9;
+                        borrows[maxLen - (str1.length - 1 - m)] = 9;
+                    }
+                    d1 += 10;
+                    digits1[idx1] = d1;
+                    borrows[colIdx] = d1;
+
+                    steps.push({
+                        title: `${placeName}のくり下がり（借してあげる）`,
+                        desc: `${placeName}の数字（${d1 - 10}）からは ${d2} を引けないね。左の位から 1 借りてきて 10 をたそう！`,
+                        math: `${d1 - 10} ➔ 10借りて ${d1} に変身！`,
+                        activeCols: [colIdx],
+                        borrows: { ...borrows },
+                        answers: { ...answers }
+                    });
+                }
+
+                const diff = d1 - d2;
+                answers[colIdx] = diff;
+
+                steps.push({
+                    title: `${placeName}のひき算`,
+                    desc: `${placeName}を引こう！ ${d1} − ${d2} = ${diff} だね。答えに ${diff} を書こう！`,
+                    math: `${d1} − ${d2} = ${diff}`,
+                    activeCols: [colIdx],
+                    borrows: { ...borrows },
+                    answers: { ...answers }
+                });
+            }
+
+            steps.push({
+                title: "完成！🎉",
+                desc: `計算かんりょう！ 答えは ${num1 - num2} です！`,
+                math: `${num1} − ${num2} = ${num1 - num2}`,
+                activeCols: [],
+                borrows: { ...borrows },
+                answers: { ...answers },
+                isComplete: true
+            });
+        }
+
+        // 3. かけ算ステップ生成（一桁ごとの計算・繰り上がり・縦の足し算に分解）
+        function buildMultiplicationSteps() {
+            const str1 = num1.toString();
+            const str2 = num2.toString();
+            const len1 = str1.length;
+            const len2 = str2.length;
+            const totalVal = num1 * num2;
+            const maxLen = Math.max(len1 + len2, totalVal.toString().length);
+
+            steps.push({
+                title: "問題の確認と準備",
+                desc: `${num1} × ${num2} の計算をするよ。下の数（${num2}）の桁ごとに、上の数（${num1}）に一つずつかけていこう！`,
+                math: `${num1} × ${num2}`,
+                activeCols: [],
+                carries: {},
+                partialRows: [],
+                finalAns: {}
+            });
+
+            let partialRows = []; 
+            for (let j = 0; j < len2; j++) {
+                partialRows.push({});
+            }
+
+            for (let j = 0; j < len2; j++) {
+                const d2 = parseInt(str2[str2.length - 1 - j]); 
+                const shift = j; 
+                let carry = 0;
+                let carries = {};
+                const pName = j === 0 ? "一の位" : (j === 1 ? "十の位" : "百の位");
+
+                for (let i = 0; i < len1; i++) {
+                    const d1 = parseInt(str1[str1.length - 1 - i]); 
+                    const topPlaceName = i === 0 ? "一の位" : (i === 1 ? "十の位" : "百の位");
+                    const prod = d1 * d2 + carry;
+                    const digit = prod % 10;
+                    const nextCarry = Math.floor(prod / 10);
+
+                    const colIdx = maxLen - 1 - (i + shift);
+                    const carryColIdx = maxLen - 1 - (i + 1 + shift);
+
+                    let mathDesc = carry > 0 
+                        ? `${d1} × ${d2} = ${d1 * d2} 、繰り上がりの ${carry} をたして ${prod}` 
+                        : `${d1} × ${d2} = ${prod}`;
+
+                    if (nextCarry > 0) {
+                        carries[carryColIdx] = nextCarry;
+                    }
+
+                    let currentPartialRows = JSON.parse(JSON.stringify(partialRows));
+
+                    let answerMap = {};
+                    answerMap[colIdx] = digit;
+
+                    steps.push({
+                        title: `【${j + 1}段目】${pName}の「${d2}」× 上の${topPlaceName}「${d1}」`,
+                        desc: `${mathDesc} だね！ 答えの一の位「${digit}」を${j + 1}段目のマスに書こう！` + (nextCarry > 0 ? ` （${nextCarry} は次の位の上に小さく繰り上げメモ）` : ''),
+                        math: mathDesc,
+                        activeCols: [colIdx],
+                        activeRow: j,
+                        carries: { ...carries },
+                        partialRows: currentPartialRows,
+                        answers: answerMap
+                    });
+
+                    partialRows[j][colIdx] = digit;
+                    carry = nextCarry;
+
+                    if (i === len1 - 1 && carry > 0) {
+                        const highestColIdx = colIdx - 1;
+                        let currentPartialRowsHighest = JSON.parse(JSON.stringify(partialRows));
+
+                        let carryAnsMap = {};
+                        carryAnsMap[highestColIdx] = carry;
+
+                        steps.push({
+                            title: `【${j + 1}段目】繰り上がり ${carry} を一番左に書く`,
+                            desc: `くり上がった ${carry} をそのまま ${j + 1}段目の一番左のマスに書こう！`,
+                            math: `くり上がり ${carry}`,
+                            activeCols: [highestColIdx],
+                            activeRow: j,
+                            carries: {},
+                            partialRows: currentPartialRowsHighest,
+                            answers: carryAnsMap
+                        });
+
+                        partialRows[j][highestColIdx] = carry;
+                    }
+                }
+            }
+
+            if (len2 > 1) {
+                steps.push({
+                    title: "途中（とちゅう）の答えをたし算する準備",
+                    desc: `計算できた ${len2} つの途中（とちゅう）の結果を、縦に位をそろえて下から順に足し算しよう！`,
+                    math: "途中の結果を足し算",
+                    activeCols: [],
+                    partialRows: JSON.parse(JSON.stringify(partialRows)),
+                    showFinalLine: true,
+                    finalAns: {}
+                });
+
+                let addCarry = 0;
+                let finalAnsMap = {};
+                let addCarries = {};
+
+                for (let col = maxLen - 1; col >= 0; col--) {
+                    let colSum = addCarry;
+                    let sumTerms = [];
+
+                    for (let j = 0; j < len2; j++) {
+                        if (partialRows[j][col] !== undefined) {
+                            colSum += partialRows[j][col];
+                            sumTerms.push(partialRows[j][col]);
+                        }
+                    }
+
+                    if (sumTerms.length === 0 && colSum === 0 && col < maxLen - totalVal.toString().length) {
+                        continue;
+                    }
+
+                    const digitAns = colSum % 10;
+                    const nextAddCarry = Math.floor(colSum / 10);
+
+                    const placeIdx = maxLen - 1 - col;
+                    const placeName = placeIdx === 0 ? "一の位" : (placeIdx === 1 ? "十の位" : (placeIdx === 2 ? "百の位" : "千の位"));
+
+                    let mathText = sumTerms.join(' + ');
+                    if (addCarry > 0) mathText = `${addCarry}(繰り上がり) + ` + mathText;
+                    mathText += ` = ${colSum}`;
+
+                    finalAnsMap[col] = digitAns;
+                    if (nextAddCarry > 0) {
+                        addCarries[col - 1] = nextAddCarry;
+                    }
+
+                    let ansStepMap = {};
+                    ansStepMap[col] = digitAns;
+
+                    steps.push({
+                        title: `たし算：${placeName}の計算`,
+                        desc: `${placeName}の縦の数字を足そう！ ${mathText} ➔ 一番下のマスに ${digitAns} を書こう！`,
+                        math: mathText,
+                        activeCols: [col],
+                        activeRow: 'final',
+                        partialRows: JSON.parse(JSON.stringify(partialRows)),
+                        showFinalLine: true,
+                        addCarries: { ...addCarries },
+                        finalAns: { ...finalAnsMap },
+                        answers: ansStepMap
+                    });
+
+                    addCarry = nextAddCarry;
+                }
+            }
+
+            const strTotal = totalVal.toString();
+            const padAns = maxLen - strTotal.length;
+            let finalAnsComplete = {};
+            for (let c = 0; c < strTotal.length; c++) {
+                finalAnsComplete[padAns + c] = parseInt(strTotal[c]);
+            }
+
+            steps.push({
+                title: "完成！🎉",
+                desc: `すべての計算が終わったよ！ 答えは ${totalVal} です！`,
+                math: `${num1} × ${num2} = ${totalVal}`,
+                activeCols: [],
+                partialRows: JSON.parse(JSON.stringify(partialRows)),
+                showFinalLine: len2 > 1,
+                finalAns: len2 === 1 ? partialRows[0] : finalAnsComplete,
+                isComplete: true
+            });
+        }
+
+        // 4. わり算ステップ生成
+        function buildDivisionSteps() {
+            const quotient = Math.floor(num1 / num2);
+            const remainder = num1 % num2;
+            const str1 = num1.toString();
+
+            steps.push({
+                title: "わり算の準備",
+                desc: `${num1} ÷ ${num2} の筆算だよ。わり算は一番「上の位（左側の数字）」から商（しょう＝答え）を立てていくよ！`,
+                math: `${num1} ÷ ${num2}`,
+                divState: { quotientMap: {}, rows: [] }
+            });
+
+            let currentVal = 0;
+            let quotientMap = {};
+            let rows = [];
+
+            for (let i = 0; i < str1.length; i++) {
+                const digit = parseInt(str1[i]);
+                currentVal = currentVal * 10 + digit;
+                const colIdx = i;
+
+                if (currentVal < num2 && Object.keys(quotientMap).length === 0) {
+                    steps.push({
+                        title: "商（しょう）を立てる場所をさがす",
+                        desc: `${currentVal} の中に ${num2} は入らないね。次の桁（右の数字）も合わせて考えよう！`,
+                        math: `${currentVal} < ${num2}`,
+                        divState: { quotientMap: { ...quotientMap }, rows: [...rows], activeCol: colIdx }
+                    });
+                    continue;
+                }
+
+                const qDigit = Math.floor(currentVal / num2);
+                const prod = qDigit * num2;
+                const sub = currentVal - prod;
+
+                quotientMap[colIdx] = qDigit;
+
+                steps.push({
+                    title: "① 商（しょう）をたてる",
+                    desc: `${currentVal} の中に ${num2} は「${qDigit}つ」あるね！ 上の位（${str1[i]}の真上）に ${qDigit} を書こう！`,
+                    math: `${currentVal} ÷ ${num2} = ${qDigit} ...`,
+                    divState: { quotientMap: { ...quotientMap }, rows: [...rows], activeCol: colIdx }
+                });
+
+                const prodRow = { type: 'prod', val: prod, endCol: colIdx };
+                steps.push({
+                    title: "② かける",
+                    desc: `割る数 ${num2} × 商 ${qDigit} = ${prod} を計算して、位をそろえて下に書こう！`,
+                    math: `${num2} × ${qDigit} = ${prod}`,
+                    divState: { quotientMap: { ...quotientMap }, rows: [...rows, prodRow], activeCol: colIdx }
+                });
+
+                const subRow = { type: 'sub', val: sub, endCol: colIdx, nextDigit: (i < str1.length - 1) ? str1[i+1] : null };
+                steps.push({
+                    title: "③ ひく＆おろす",
+                    desc: i < str1.length - 1 
+                        ? `${currentVal} − ${prod} = ${sub} だね。次の桁の数字「${str1[i+1]}」を横におろしてこよう！`
+                        : `${currentVal} − ${prod} = ${sub} だね。これが「あまり」になるよ！`,
+                    math: `${currentVal} − ${prod} = ${sub}`,
+                    divState: { quotientMap: { ...quotientMap }, rows: [...rows, prodRow, subRow], activeCol: colIdx }
+                });
+
+                rows.push(prodRow, subRow);
+                currentVal = sub;
+            }
+
+            steps.push({
+                title: "完成！🎉",
+                desc: remainder > 0 ? `計算完了！ 商（答え）は ${quotient} で、あまりは ${remainder} です！` : `あまりなしでピタッと割れたよ！ 答えは ${quotient} です！`,
+                math: `${num1} ÷ ${num2} = ${quotient} ${remainder > 0 ? `あまり ${remainder}` : ''}`,
+                divState: { quotientMap: quotientMap, rows: rows, activeCol: null },
+                isComplete: true
+            });
+        }
+
+        // --- 画面描画ロジック ---
+        function renderStep() {
+            if (steps.length === 0) return;
+            
+            if (currentMode === 'test') {
+                renderTestStep();
+                return;
+            }
+
+            const step = steps[currentStepIndex];
+
+            document.getElementById('step-counter').innerText = currentStepIndex + 1;
+            document.getElementById('step-title').innerText = step.title;
+            document.getElementById('step-description').innerText = step.desc;
+
+            const progress = ((currentStepIndex + 1) / steps.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+
+            const mathCard = document.getElementById('step-math-card');
+            if (step.math) {
+                mathCard.classList.remove('hidden');
+                document.getElementById('step-math-text').innerText = step.math;
+            } else {
+                mathCard.classList.add('hidden');
+            }
+
+            renderCalculationBoard(step);
+
+            if (step.isComplete) {
+                playSound('success');
+                if (currentMode === 'learn') {
+                    confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+                }
+            } else {
+                playSound('step');
+            }
+        }
+
+        // テストモード専用描画 (すべての答えマスを1度に一括入力フォーム化)
+        function renderTestStep() {
+            document.getElementById('step-title').innerText = "ヒントなし！最後まで自分で計算してみよう";
+            document.getElementById('step-description').innerText = "マスの中に数字を入れて、右下の「一括答えあわせ」を押してね！";
+            document.getElementById('step-math-card').classList.add('hidden');
+
+            const lastStep = steps[steps.length - 1];
+            
+            if (currentOp === 'div') {
+                renderTestDivisionBoard(lastStep);
+            } else {
+                renderTestStandardBoard(lastStep);
+            }
+
+            setTimeout(attachInputEvents, 50);
+        }
+
+        function renderTestStandardBoard(lastStep) {
+            const board = document.getElementById('calculation-board');
+            const header = document.getElementById('place-value-header');
+            board.innerHTML = '';
+            header.innerHTML = '';
+
+            const str1 = num1.toString();
+            const str2 = num2.toString();
+            const maxLen = currentOp === 'mul' 
+                ? Math.max(str1.length + str2.length, (num1 * num2).toString().length) 
+                : Math.max(str1.length, str2.length) + 1;
+
+            const placeNames = ['万の位', '千の位', '百の位', '十の位', '一の位'];
+            for (let i = maxLen - 1; i >= 0; i--) {
+                const span = document.createElement('span');
+                span.className = "w-8 sm:w-11 text-center font-bold overflow-hidden text-ellipsis whitespace-nowrap";
+                const pIdx = 4 - i;
+                span.innerText = placeNames[pIdx] || '';
+                header.appendChild(span);
+            }
+
+            // 空のメモ行
+            const rowCarry = document.createElement('div');
+            rowCarry.className = "flex gap-1 sm:gap-3 h-8 text-xs sm:text-sm items-center justify-end w-full";
+            for (let col = 0; col < maxLen; col++) {
+                const cell = document.createElement('div');
+                cell.className = "w-8 sm:w-11 h-7 flex items-center justify-center font-bold text-pink-600 rounded-lg border border-transparent";
+                rowCarry.appendChild(cell);
+            }
+            board.appendChild(rowCarry);
+
+            // 上の数
+            const row1 = document.createElement('div');
+            row1.className = "flex gap-1 sm:gap-3 items-center justify-end w-full";
+            const pad1 = maxLen - str1.length;
+            for (let col = 0; col < maxLen; col++) {
+                const cell = createDigitCell();
+                if (col >= pad1) cell.innerText = str1[col - pad1];
+                row1.appendChild(cell);
+            }
+            board.appendChild(row1);
+
+            // 下の数
+            const row2 = document.createElement('div');
+            row2.className = "flex gap-1 sm:gap-3 items-center justify-end w-full border-b-4 border-slate-800 pb-2";
+            const pad2 = maxLen - str2.length;
+            const opSymbol = currentOp === 'add' ? '+' : (currentOp === 'sub' ? '−' : '×');
+
+            for (let col = 0; col < maxLen; col++) {
+                const cell = createDigitCell();
+                if (col === 0 && pad2 > 0) {
+                    cell.innerText = opSymbol;
+                    cell.className += " text-slate-500 font-bold bg-transparent border-transparent";
+                } else if (col >= pad2) {
+                    cell.innerText = str2[col - pad2];
+                }
+                row2.appendChild(cell);
+            }
+            board.appendChild(row2);
+
+            if (currentOp === 'mul' && str2.length > 1) {
+                // 複数行のかけ算テスト
+                const partialRows = lastStep.partialRows || [];
+                partialRows.forEach((_, rIdx) => {
+                    const rowP = document.createElement('div');
+                    rowP.className = "flex gap-1 sm:gap-3 items-center justify-end w-full my-1";
+                    for (let col = 0; col < maxLen; col++) {
+                        const cell = createDigitCell();
+                        const input = document.createElement('input');
+                        input.type = 'number';
+                        input.className = "w-full h-full text-center bg-yellow-50 border-2 border-amber-300 rounded-xl font-bold text-slate-800 focus:outline-none focus:bg-yellow-100 shadow-inner p-0";
+                        input.dataset.row = rIdx;
+                        input.dataset.col = col;
+                        input.id = `test-input-p-${rIdx}-${col}`;
+                        cell.appendChild(input);
+                        rowP.appendChild(cell);
+                    }
+                    board.appendChild(rowP);
+                });
+
+                const line = document.createElement('div');
+                line.className = "w-full border-b-2 border-slate-800 my-1";
+                board.appendChild(line);
+
+                const rowFinal = document.createElement('div');
+                rowFinal.className = "flex gap-1 sm:gap-3 items-center justify-end w-full pt-1";
+                for (let col = 0; col < maxLen; col++) {
+                    const cell = createDigitCell();
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.className = "w-full h-full text-center bg-yellow-100 border-2 border-amber-400 rounded-xl font-bold text-emerald-700 focus:outline-none shadow-inner p-0";
+                    input.dataset.row = 'final';
+                    input.dataset.col = col;
+                    input.id = `test-input-final-${col}`;
+                    cell.appendChild(input);
+                    rowFinal.appendChild(cell);
+                }
+                board.appendChild(rowFinal);
+            } else {
+                // たし算・ひき算・1桁かけ算テスト
+                const rowAns = document.createElement('div');
+                rowAns.className = "flex gap-1 sm:gap-3 items-center justify-end w-full pt-1";
+                for (let col = 0; col < maxLen; col++) {
+                    const cell = createDigitCell();
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.className = "w-full h-full text-center bg-yellow-100 border-2 border-amber-400 rounded-xl font-bold text-emerald-700 focus:outline-none shadow-inner p-0";
+                    input.dataset.col = col;
+                    input.id = `test-input-${col}`;
+                    cell.appendChild(input);
+                    rowAns.appendChild(cell);
+                }
+                board.appendChild(rowAns);
+            }
+        }
+
+        function renderTestDivisionBoard(lastStep) {
+            const board = document.getElementById('calculation-board');
+            const header = document.getElementById('place-value-header');
+            board.innerHTML = '';
+            header.innerHTML = '<span class="text-xs font-bold text-slate-400">わり算テスト（商を入力しよう）</span>';
+
+            const str1 = num1.toString();
+            const num1Len = str1.length;
+
+            const container = document.createElement('div');
+            container.className = "flex flex-col items-start font-mono text-xl sm:text-3xl text-slate-800 gap-1";
+
+            const rowQ = document.createElement('div');
+            rowQ.className = "flex items-center gap-1 border-b-2 border-slate-800 pb-1 w-full";
+            
+            const prefixSpace = document.createElement('div');
+            prefixSpace.className = "min-w-[50px] sm:min-w-[70px] text-right font-bold text-transparent pr-2";
+            prefixSpace.innerText = num2 + ")";
+            rowQ.appendChild(prefixSpace);
+
+            for (let c = 0; c < num1Len; c++) {
+                const cell = createDigitCell();
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.className = "w-full h-full text-center bg-yellow-100 border-2 border-amber-400 rounded-xl font-bold text-emerald-700 focus:outline-none shadow-inner p-0";
+                input.dataset.col = c;
+                input.id = `test-div-q-${c}`;
+                cell.appendChild(input);
+                rowQ.appendChild(cell);
+            }
+            container.appendChild(rowQ);
+
+            const rowMain = document.createElement('div');
+            rowMain.className = "flex items-center gap-1 w-full";
+
+            const divisorBox = document.createElement('div');
+            divisorBox.className = "min-w-[50px] sm:min-w-[70px] text-right font-extrabold text-slate-600 pr-1 flex items-center justify-end gap-1";
+            divisorBox.innerHTML = `<span>${num2}</span><span class="font-light text-slate-800 text-2xl sm:text-4xl">)</span>`;
+            rowMain.appendChild(divisorBox);
+
+            for (let c = 0; c < num1Len; c++) {
+                const cell = createDigitCell();
+                cell.innerText = str1[c];
+                rowMain.appendChild(cell);
+            }
+            container.appendChild(rowMain);
+            board.appendChild(container);
+        }
+
+        function renderCalculationBoard(step) {
+            const board = document.getElementById('calculation-board');
+            const header = document.getElementById('place-value-header');
+            board.innerHTML = '';
+            header.innerHTML = '';
+
+            if (currentOp === 'div') {
+                renderDivisionBoard(board, header, step);
+                return;
+            }
+
+            const str1 = num1.toString();
+            const str2 = num2.toString();
+            const maxLen = currentOp === 'mul' 
+                ? Math.max(str1.length + str2.length, (num1 * num2).toString().length) 
+                : Math.max(str1.length, str2.length) + 1;
+
+            if (currentOp === 'mul') {
+                renderMultiplicationBoard(board, header, step, maxLen);
+                if (currentMode === 'practice') setTimeout(attachInputEvents, 50);
+                return;
+            }
+
+            const placeNames = ['万の位', '千の位', '百の位', '十の位', '一の位'];
+            for (let i = maxLen - 1; i >= 0; i--) {
+                const span = document.createElement('span');
+                span.className = "w-8 sm:w-11 text-center font-bold overflow-hidden text-ellipsis whitespace-nowrap";
+                const pIdx = 4 - i;
+                span.innerText = placeNames[pIdx] || '';
+                header.appendChild(span);
+            }
+
+            // 繰り上がり・繰り下がり行
+            const rowCarry = document.createElement('div');
+            rowCarry.className = "flex gap-1 sm:gap-3 h-8 text-xs sm:text-sm items-center justify-end w-full";
+            for (let col = 0; col < maxLen; col++) {
+                const cell = document.createElement('div');
+                cell.className = "w-8 sm:w-11 h-7 flex items-center justify-center font-bold text-pink-600 rounded-lg border border-transparent";
+
+                if (step.carries && step.carries[col] !== undefined) {
+                    cell.innerText = step.carries[col];
+                    cell.classList.add('highlight-carry');
+                } else if (step.borrows && step.borrows[col] !== undefined) {
+                    cell.innerText = step.borrows[col];
+                    cell.classList.add('highlight-carry');
+                }
+                rowCarry.appendChild(cell);
+            }
+            board.appendChild(rowCarry);
+
+            // 上の数
+            const row1 = document.createElement('div');
+            row1.className = "flex gap-1 sm:gap-3 items-center justify-end w-full";
+            const pad1 = maxLen - str1.length;
+            for (let col = 0; col < maxLen; col++) {
+                const cell = createDigitCell();
+                if (col >= pad1) {
+                    cell.innerText = str1[col - pad1];
+                }
+                if (step.activeCols && step.activeCols.includes(col)) {
+                    cell.classList.add('highlight-active');
+                }
+                row1.appendChild(cell);
+            }
+            board.appendChild(row1);
+
+            // 下の数
+            const row2 = document.createElement('div');
+            row2.className = "flex gap-1 sm:gap-3 items-center justify-end w-full border-b-4 border-slate-800 pb-2";
+            const pad2 = maxLen - str2.length;
+            const opSymbol = currentOp === 'add' ? '+' : '−';
+
+            for (let col = 0; col < maxLen; col++) {
+                const cell = createDigitCell();
+                if (col === 0 && pad2 > 0) {
+                    cell.innerText = opSymbol;
+                    cell.className += " text-slate-500 font-bold bg-transparent border-transparent";
+                } else if (col >= pad2) {
+                    cell.innerText = str2[col - pad2];
+                }
+                if (step.activeCols && step.activeCols.includes(col)) {
+                    cell.classList.add('highlight-active');
+                }
+                row2.appendChild(cell);
+            }
+            board.appendChild(row2);
+
+            // 答えの行
+            const rowAns = document.createElement('div');
+            rowAns.className = "flex gap-1 sm:gap-3 items-center justify-end w-full pt-1";
+            for (let col = 0; col < maxLen; col++) {
+                const cell = createDigitCell();
+
+                if (currentMode === 'practice') {
+                    if (step.activeCols && step.activeCols.includes(col)) {
+                        const input = document.createElement('input');
+                        input.type = 'number';
+                        input.className = "w-full h-full text-center bg-yellow-100 border-2 border-amber-400 rounded-xl font-bold text-emerald-700 focus:outline-none shadow-inner p-0";
+                        input.id = `practice-input-${col}`;
+                        cell.appendChild(input);
+                    } else if (step.answers && step.answers[col] !== undefined) {
+                        cell.innerText = step.answers[col];
+                        cell.classList.add('text-emerald-600');
+                    }
+                } else {
+                    if (step.answers && step.answers[col] !== undefined) {
+                        cell.innerText = step.answers[col];
+                        cell.classList.add('text-emerald-600');
+                    }
+                }
+
+                if (step.activeCols && step.activeCols.includes(col)) {
+                    cell.classList.add('highlight-active');
+                }
+                rowAns.appendChild(cell);
+            }
+            board.appendChild(rowAns);
+
+            if (currentMode === 'practice') setTimeout(attachInputEvents, 50);
+        }
+
+        function renderMultiplicationBoard(board, header, step, maxLen) {
+            const str1 = num1.toString();
+            const str2 = num2.toString();
+
+            const placeNames = ['万の位', '千の位', '百の位', '十の位', '一の位'];
+            for (let i = maxLen - 1; i >= 0; i--) {
+                const span = document.createElement('span');
+                span.className = "w-8 sm:w-11 text-center font-bold overflow-hidden text-ellipsis whitespace-nowrap";
+                const pIdx = 4 - i;
+                span.innerText = placeNames[pIdx] || '';
+                header.appendChild(span);
+            }
+
+            const rowCarry = document.createElement('div');
+            rowCarry.className = "flex gap-1 sm:gap-3 h-8 text-xs sm:text-sm items-center justify-end w-full";
+            for (let col = 0; col < maxLen; col++) {
+                const cell = document.createElement('div');
+                cell.className = "w-8 sm:w-11 h-7 flex items-center justify-center font-bold text-pink-600 rounded-lg border border-transparent";
+
+                if (step.carries && step.carries[col] !== undefined) {
+                    cell.innerText = step.carries[col];
+                    cell.classList.add('highlight-carry');
+                } else if (step.addCarries && step.addCarries[col] !== undefined) {
+                    cell.innerText = step.addCarries[col];
+                    cell.classList.add('highlight-carry');
+                }
+                rowCarry.appendChild(cell);
+            }
+            board.appendChild(rowCarry);
+
+            const row1 = document.createElement('div');
+            row1.className = "flex gap-1 sm:gap-3 items-center justify-end w-full";
+            const pad1 = maxLen - str1.length;
+            for (let col = 0; col < maxLen; col++) {
+                const cell = createDigitCell();
+                if (col >= pad1) {
+                    cell.innerText = str1[col - pad1];
+                }
+                row1.appendChild(cell);
+            }
+            board.appendChild(row1);
+
+            const row2 = document.createElement('div');
+            row2.className = "flex gap-1 sm:gap-3 items-center justify-end w-full border-b-4 border-slate-800 pb-2";
+            const pad2 = maxLen - str2.length;
+
+            for (let col = 0; col < maxLen; col++) {
+                const cell = createDigitCell();
+                if (col === 0 && pad2 > 0) {
+                    cell.innerText = "×";
+                    cell.className += " text-slate-500 font-bold bg-transparent border-transparent";
+                } else if (col >= pad2) {
+                    cell.innerText = str2[col - pad2];
+                }
+                row2.appendChild(cell);
+            }
+            board.appendChild(row2);
+
+            const partialRows = step.partialRows || [];
+            partialRows.forEach((pRow, rIdx) => {
+                const rowP = document.createElement('div');
+                rowP.className = "flex gap-1 sm:gap-3 items-center justify-end w-full my-1";
+
+                for (let col = 0; col < maxLen; col++) {
+                    const cell = createDigitCell();
+                    const isTargetCell = (step.activeRow === rIdx && step.activeCols && step.activeCols.includes(col));
+
+                    if (currentMode === 'practice' && isTargetCell) {
+                        const input = document.createElement('input');
+                        input.type = 'number';
+                        input.className = "w-full h-full text-center bg-yellow-100 border-2 border-amber-400 rounded-xl font-bold text-emerald-700 focus:outline-none shadow-inner p-0";
+                        input.id = `practice-input-${col}`;
+                        cell.appendChild(input);
+                        cell.classList.add('highlight-active');
+                    } else {
+                        if (pRow && pRow[col] !== undefined) {
+                            cell.innerText = pRow[col];
+                        }
+                        if (isTargetCell) {
+                            cell.classList.add('highlight-active');
+                        }
+                    }
+                    rowP.appendChild(cell);
+                }
+                board.appendChild(rowP);
+            });
+
+            if (step.showFinalLine) {
+                const line = document.createElement('div');
+                line.className = "w-full border-b-2 border-slate-800 my-1";
+                board.appendChild(line);
+
+                const rowFinal = document.createElement('div');
+                rowFinal.className = "flex gap-1 sm:gap-3 items-center justify-end w-full pt-1";
+                for (let col = 0; col < maxLen; col++) {
+                    const cell = createDigitCell();
+                    const isTargetCell = (step.activeRow === 'final' && step.activeCols && step.activeCols.includes(col));
+
+                    if (currentMode === 'practice' && isTargetCell) {
+                        const input = document.createElement('input');
+                        input.type = 'number';
+                        input.className = "w-full h-full text-center bg-yellow-100 border-2 border-amber-400 rounded-xl font-bold text-emerald-700 focus:outline-none shadow-inner p-0";
+                        input.id = `practice-input-${col}`;
+                        cell.appendChild(input);
+                        cell.classList.add('highlight-active');
+                    } else {
+                        if (step.finalAns && step.finalAns[col] !== undefined) {
+                            cell.innerText = step.finalAns[col];
+                            cell.classList.add('text-emerald-600');
+                        }
+                        if (isTargetCell) {
+                            cell.classList.add('highlight-active');
+                        }
+                    }
+                    rowFinal.appendChild(cell);
+                }
+                board.appendChild(rowFinal);
+            }
+        }
+
+        function renderDivisionBoard(board, header, step) {
+            header.innerHTML = '<span class="text-xs font-bold text-slate-400">わり算の筆算（上の位から順に計算）</span>';
+
+            const state = step.divState || { quotientMap: {}, rows: [], activeCol: null };
+            const str1 = num1.toString();
+            const num1Len = str1.length;
+
+            const container = document.createElement('div');
+            container.className = "flex flex-col items-start font-mono text-xl sm:text-3xl text-slate-800 gap-1";
+
+            const rowQ = document.createElement('div');
+            rowQ.className = "flex items-center gap-1 border-b-2 border-slate-800 pb-1 w-full";
+            
+            const prefixSpace = document.createElement('div');
+            prefixSpace.className = "min-w-[50px] sm:min-w-[70px] text-right font-bold text-transparent pr-2";
+            prefixSpace.innerText = num2 + ")";
+            rowQ.appendChild(prefixSpace);
+
+            for (let c = 0; c < num1Len; c++) {
+                const cell = createDigitCell();
+                cell.classList.add('border-transparent', 'bg-transparent');
+                if (state.quotientMap && state.quotientMap[c] !== undefined) {
+                    cell.innerText = state.quotientMap[c];
+                    cell.classList.add('text-emerald-600', 'font-black');
+                }
+                if (state.activeCol === c) {
+                    cell.classList.add('highlight-active');
+                }
+                rowQ.appendChild(cell);
+            }
+            container.appendChild(rowQ);
+
+            const rowMain = document.createElement('div');
+            rowMain.className = "flex items-center gap-1 w-full";
+
+            const divisorBox = document.createElement('div');
+            divisorBox.className = "min-w-[50px] sm:min-w-[70px] text-right font-extrabold text-slate-600 pr-1 flex items-center justify-end gap-1";
+            divisorBox.innerHTML = `<span>${num2}</span><span class="font-light text-slate-800 text-2xl sm:text-4xl">)</span>`;
+            rowMain.appendChild(divisorBox);
+
+            for (let c = 0; c < num1Len; c++) {
+                const cell = createDigitCell();
+                cell.innerText = str1[c];
+                if (state.activeCol === c) {
+                    cell.classList.add('highlight-active');
+                }
+                rowMain.appendChild(cell);
+            }
+            container.appendChild(rowMain);
+
+            if (state.rows && state.rows.length > 0) {
+                state.rows.forEach((r) => {
+                    const rowEl = document.createElement('div');
+                    rowEl.className = "flex items-center gap-1 w-full";
+                    if (r.type === 'prod') {
+                        rowEl.classList.add('border-b', 'border-slate-400');
+                    }
+
+                    const dummy = document.createElement('div');
+                    dummy.className = "min-w-[50px] sm:min-w-[70px]";
+                    rowEl.appendChild(dummy);
+
+                    const valStr = r.val.toString();
+                    const startCol = r.endCol - valStr.length + 1;
+
+                    for (let c = 0; c < num1Len; c++) {
+                        const cell = createDigitCell();
+                        
+                        if (r.type === 'prod') {
+                            if (c >= startCol && c <= r.endCol) {
+                                cell.innerText = valStr[c - startCol];
+                                cell.classList.add('text-slate-500');
+                            } else {
+                                cell.classList.add('border-transparent', 'bg-transparent');
+                            }
+                        } else if (r.type === 'sub') {
+                            if (c >= startCol && c <= r.endCol) {
+                                cell.innerText = valStr[c - startCol];
+                                cell.classList.add('font-extrabold', 'text-slate-800');
+                            } else if (r.nextDigit !== null && c === r.endCol + 1) {
+                                cell.innerText = r.nextDigit;
+                                cell.classList.add('font-extrabold', 'text-emerald-600', 'bg-emerald-50');
+                            } else {
+                                cell.classList.add('border-transparent', 'bg-transparent');
+                            }
+                        }
+                        rowEl.appendChild(cell);
+                    }
+                    container.appendChild(rowEl);
+                });
+            }
+
+            board.appendChild(container);
+            if (currentMode === 'practice') setTimeout(attachInputEvents, 50);
+        }
+
+        function createDigitCell() {
+            const div = document.createElement('div');
+            div.className = "w-8 h-10 sm:w-11 sm:h-12 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center font-extrabold digit-cell text-lg sm:text-2xl";
+            return div;
+        }
+
+        // --- インプットとキーパッドバインディング ---
+        function attachInputEvents() {
+            const inputs = document.querySelectorAll('#calculation-board input');
+            inputs.forEach(inp => {
+                inp.addEventListener('focus', () => { lastFocusedInput = inp; });
+                inp.addEventListener('click', () => { lastFocusedInput = inp; });
+            });
+            if (inputs.length > 0) {
+                inputs[0].focus();
+                lastFocusedInput = inputs[0];
+            }
+        }
+
+        function pressKey(num) {
+            if (!lastFocusedInput || !document.contains(lastFocusedInput)) {
+                const inputs = document.querySelectorAll('#calculation-board input');
+                if (inputs.length > 0) {
+                    lastFocusedInput = inputs[0];
+                }
+            }
+            if (lastFocusedInput) {
+                lastFocusedInput.value = num;
+                lastFocusedInput.focus();
+            }
+        }
+
+        function backspaceKey() {
+            if (lastFocusedInput && document.contains(lastFocusedInput)) {
+                lastFocusedInput.value = '';
+                lastFocusedInput.focus();
+            }
+        }
+
+        // --- ステップ再生コントロール ---
+        function nextStep() {
+            if (currentStepIndex < steps.length - 1) {
+                currentStepIndex++;
+                renderStep();
+            } else {
+                stopAutoPlay();
+            }
+        }
+
+        function prevStep() {
+            if (currentStepIndex > 0) {
+                currentStepIndex--;
+                renderStep();
+            }
+        }
+
+        function firstStep() {
+            currentStepIndex = 0;
+            renderStep();
+        }
+
+        function toggleAutoPlay() {
+            if (autoPlayTimer !== null) {
+                stopAutoPlay();
+            } else {
+                startAutoPlay();
+            }
+        }
+
+        function startAutoPlay() {
+            stopAutoPlay();
+            const playIcon = document.getElementById('play-icon');
+            const playText = document.getElementById('play-text');
+            if (playIcon) playIcon.className = "fa-solid fa-pause";
+            if (playText) playText.innerText = "ていし";
+            
+            autoPlayTimer = setInterval(() => {
+                if (currentStepIndex < steps.length - 1) {
+                    nextStep();
+                } else {
+                    stopAutoPlay();
+                }
+            }, 2500);
+        }
+
+        function stopAutoPlay() {
+            if (autoPlayTimer !== null) {
+                clearInterval(autoPlayTimer);
+                autoPlayTimer = null;
+            }
+            const playIcon = document.getElementById('play-icon');
+            const playText = document.getElementById('play-text');
+            if (playIcon) playIcon.className = "fa-solid fa-play";
+            if (playText) playText.innerText = "じどう";
+        }
+
+        // --- 設定変更・問題生成 ---
+        function setOp(op) {
+            currentOp = op;
+            document.querySelectorAll('.op-btn').forEach(btn => {
+                btn.className = "op-btn py-3 px-2 rounded-2xl bg-white border-2 border-slate-200 text-slate-600 font-bold text-center shadow-sm hover:shadow-md transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2";
+            });
+            const activeBtn = document.getElementById(`op-${op}-btn`);
+            const colorMap = {
+                'add': 'border-emerald-500 text-emerald-700',
+                'sub': 'border-sky-500 text-sky-700',
+                'mul': 'border-amber-500 text-amber-700',
+                'div': 'border-purple-500 text-purple-700'
+            };
+            if (activeBtn) {
+                activeBtn.className = `op-btn py-3 px-2 rounded-2xl bg-white border-2 ${colorMap[op]} font-bold text-center shadow-md transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 scale-105`;
+            }
+
+            const symbols = { 'add': '+', 'sub': '−', 'mul': '×', 'div': '÷' };
+            document.getElementById('op-symbol-display').innerText = symbols[op];
+
+            generateRandomProblem();
+            updateGuide();
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            stopAutoPlay();
+
+            const learnBtn = document.getElementById('mode-learn-btn');
+            const practiceBtn = document.getElementById('mode-practice-btn');
+            const testBtn = document.getElementById('mode-test-btn');
+
+            const expCard = document.getElementById('explanation-card');
+            const cardIconBg = document.getElementById('card-icon-bg');
+            const cardIcon = document.getElementById('card-icon');
+            const cardBadge = document.getElementById('card-badge');
+
+            // リセット
+            [learnBtn, practiceBtn, testBtn].forEach(b => {
+                if(b) b.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-white hover:bg-white/10";
+            });
+
+            document.getElementById('learn-controls').classList.add('hidden');
+            document.getElementById('practice-controls').classList.add('hidden');
+            document.getElementById('test-controls').classList.add('hidden');
+            document.getElementById('practice-feedback').classList.add('hidden');
+
+            if (mode === 'learn') {
+                learnBtn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-white text-emerald-700 shadow-md";
+                document.getElementById('learn-controls').classList.remove('hidden');
+                
+                expCard.className = "bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200/80 rounded-3xl p-5 shadow-sm relative";
+                cardIconBg.className = "w-10 h-10 rounded-2xl bg-amber-400 text-white flex items-center justify-center font-bold text-xl shadow-md";
+                cardIcon.className = "fa-solid fa-graduation-cap";
+                cardBadge.innerText = "解説・ヒント";
+            } else if (mode === 'practice') {
+                practiceBtn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-white text-emerald-700 shadow-md";
+                document.getElementById('practice-controls').classList.remove('hidden');
+                document.getElementById('practice-feedback').classList.remove('hidden');
+                
+                expCard.className = "bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200/80 rounded-3xl p-5 shadow-sm relative";
+                cardIconBg.className = "w-10 h-10 rounded-2xl bg-amber-400 text-white flex items-center justify-center font-bold text-xl shadow-md";
+                cardIcon.className = "fa-solid fa-pen-nib";
+                cardBadge.innerText = "練習ガイド";
+            } else if (mode === 'test') {
+                testBtn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-white text-emerald-700 shadow-md";
+                document.getElementById('test-controls').classList.remove('hidden');
+                document.getElementById('practice-feedback').classList.remove('hidden');
+                
+                expCard.className = "bg-gradient-to-br from-rose-50 to-amber-50 border-2 border-rose-200/80 rounded-3xl p-5 shadow-sm relative";
+                cardIconBg.className = "w-10 h-10 rounded-2xl bg-rose-500 text-white flex items-center justify-center font-bold text-xl shadow-md";
+                cardIcon.className = "fa-solid fa-trophy";
+                cardBadge.innerText = "テストモード（ヒントなし）";
+            }
+
+            renderStep();
+        }
+
+        function setDifficulty(diff) {
+            currentDifficulty = diff;
+            ['easy', 'medium', 'hard'].forEach(d => {
+                const btn = document.getElementById(`diff-${d}`);
+                if (btn) {
+                    btn.className = d === diff 
+                        ? "px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300"
+                        : "px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200";
+                }
+            });
+            generateRandomProblem();
+        }
+
+        function generateRandomProblem() {
+            let min1 = 10, max1 = 99, min2 = 10, max2 = 99;
+            if (currentDifficulty === 'easy') {
+                if (currentOp === 'mul' || currentOp === 'div') { min1 = 12; max1 = 99; min2 = 2; max2 = 9; }
+                else { min1 = 10; max1 = 50; min2 = 10; max2 = 49; }
+            } else if (currentDifficulty === 'medium') {
+                if (currentOp === 'mul') { min1 = 23; max1 = 99; min2 = 12; max2 = 35; }
+                else if (currentOp === 'div') { min1 = 50; max1 = 300; min2 = 3; max2 = 12; }
+                else { min1 = 50; max1 = 499; min2 = 50; max2 = 499; }
+            } else {
+                if (currentOp === 'mul') { min1 = 123; max1 = 899; min2 = 12; max2 = 89; }
+                else if (currentOp === 'div') { min1 = 100; max1 = 999; min2 = 11; max2 = 45; }
+                else { min1 = 300; max1 = 999; min2 = 300; max2 = 999; }
+            }
+
+            num1 = Math.floor(Math.random() * (max1 - min1 + 1)) + min1;
+            num2 = Math.floor(Math.random() * (max2 - min2 + 1)) + min2;
+
+            if (currentOp === 'sub' && num1 < num2) {
+                [num1, num2] = [num2, num1];
+            }
+
+            document.getElementById('input-num1').value = num1;
+            document.getElementById('input-num2').value = num2;
+
+            rebuildSteps();
+        }
+
+        function applyCustomProblem() {
+            const v1 = parseInt(document.getElementById('input-num1').value);
+            const v2 = parseInt(document.getElementById('input-num2').value);
+
+            if (isNaN(v1) || isNaN(v2) || v1 <= 0 || v2 <= 0) {
+                showToast("1以上の正しい数字を入力してね！");
+                return;
+            }
+
+            if (currentOp === 'sub' && v1 < v2) {
+                showToast("ひき算は上の数字（左）を大きくしてね！");
+                return;
+            }
+
+            num1 = v1;
+            num2 = v2;
+            rebuildSteps();
+        }
+
+        function rebuildSteps() {
+            steps = [];
+            currentStepIndex = 0;
+            if (currentOp === 'add') buildAdditionSteps();
+            else if (currentOp === 'sub') buildSubtractionSteps();
+            else if (currentOp === 'mul') buildMultiplicationSteps();
+            else if (currentOp === 'div') buildDivisionSteps();
+
+            renderStep();
+        }
+
+        function checkPracticeAnswer() {
+            const step = steps[currentStepIndex];
+            if (!step || !step.answers) return;
+
+            let isCorrect = true;
+            if (step.activeCols && step.activeCols.length > 0) {
+                step.activeCols.forEach(col => {
+                    const input = document.getElementById(`practice-input-${col}`);
+                    if (input) {
+                        const expected = step.answers[col];
+                        if (parseInt(input.value) !== expected) {
+                            isCorrect = false;
+                        }
+                    }
+                });
+            }
+
+            const msgEl = document.getElementById('practice-msg');
+            if (isCorrect) {
+                playSound('success');
+                msgEl.innerText = "🎉 せいかい！その調子！";
+                msgEl.className = "text-sm font-bold text-emerald-600 animate-bounce";
+                setTimeout(() => {
+                    msgEl.innerText = "";
+                    nextStep();
+                }, 1000);
+            } else {
+                playSound('error');
+                msgEl.innerText = "もういちど考えてみよう！";
+                msgEl.className = "text-sm font-bold text-rose-600";
+            }
+        }
+
+        // --- テストモード一括答えあわせ ---
+        function checkTestAnswer() {
+            let targetResult = 0;
+            if (currentOp === 'add') targetResult = num1 + num2;
+            else if (currentOp === 'sub') targetResult = num1 - num2;
+            else if (currentOp === 'mul') targetResult = num1 * num2;
+            else if (currentOp === 'div') targetResult = Math.floor(num1 / num2);
+
+            let isCorrect = false;
+
+            if (currentOp === 'div') {
+                const strQ = targetResult.toString();
+                let userQ = "";
+                for (let c = 0; c < num1.toString().length; c++) {
+                    const inp = document.getElementById(`test-div-q-${c}`);
+                    if (inp && inp.value !== "") {
+                        userQ += inp.value;
+                    }
+                }
+                isCorrect = (parseInt(userQ) === targetResult);
+            } else if (currentOp === 'mul' && num2.toString().length > 1) {
+                const finalInputs = document.querySelectorAll('input[data-row="final"]');
+                let userVal = "";
+                finalInputs.forEach(inp => { if(inp.value !== "") userVal += inp.value; });
+                isCorrect = (parseInt(userVal) === targetResult);
+            } else {
+                const inputs = document.querySelectorAll('#calculation-board input');
+                let userVal = "";
+                inputs.forEach(inp => { if(inp.value !== "") userVal += inp.value; });
+                isCorrect = (parseInt(userVal) === targetResult);
+            }
+
+            const msgEl = document.getElementById('practice-msg');
+            if (isCorrect) {
+                playSound('success');
+                confetti({ particleCount: 100, spread: 80, origin: { y: 0.6 } });
+                
+                testStreak++;
+                testScore += 100 + (testStreak * 20);
+
+                document.getElementById('test-streak').innerText = testStreak;
+                document.getElementById('test-score').innerText = testScore;
+
+                msgEl.innerText = `🎉 だいせいかい！ (+${100 + (testStreak * 20)}pt)`;
+                msgEl.className = "text-base font-extrabold text-emerald-600 animate-bounce";
+
+                setTimeout(() => {
+                    msgEl.innerText = "";
+                    generateRandomProblem();
+                }, 1800);
+            } else {
+                playSound('error');
+                testStreak = 0;
+                document.getElementById('test-streak').innerText = testStreak;
+
+                msgEl.innerText = "ざんねん！計算を見なおしてもう一度ちょうせんしよう！";
+                msgEl.className = "text-sm font-bold text-rose-600";
+            }
+        }
+
+        function giveHint() {
+            const step = steps[currentStepIndex];
+            showToast(`💡 ヒント: ${step.desc}`);
+        }
+
+        function updateGuide() {
+            const titleEl = document.getElementById('guide-title');
+            const contentEl = document.getElementById('guide-content');
+
+            const guides = {
+                'add': {
+                    title: "たし算の筆算のポイント",
+                    items: [
+                        { icon: "fa-arrow-right-long", title: "1. 位をそろえる", text: "一の位、十の位…と縦のラインをキレイにそろえて書こう！" },
+                        { icon: "fa-1", title: "2. 右の一の位から", text: "計算は必ず「一の位」からスタートするよ。" },
+                        { icon: "fa-turn-up", title: "3. 繰り上がりメモ", text: "10以上になったら、左の位の上に小さく「1」をメモしよう！" }
+                    ]
+                },
+                'sub': {
+                    title: "ひき算の筆算のポイント",
+                    items: [
+                        { icon: "fa-arrow-right-long", title: "1. 位をそろえる", text: "数字の大きさをそろえて、縦にまっすぐ並べよう！" },
+                        { icon: "fa-hand-holding-hand", title: "2. 繰り下がり（貸す）", text: "上が小さいときは、左の位から「10」を借りてこよう！" },
+                        { icon: "fa-pen", title: "3. メモをわすれずに", text: "借りて小さくなった数字は、消し線をつけて上に書こう。" }
+                    ]
+                },
+                'mul': {
+                    title: "かけ算の筆算のポイント",
+                    items: [
+                        { icon: "fa-cubes", title: "1. 一の位から順番に", text: "下の数の一の位から、上の数に順番にかけていこう！" },
+                        { icon: "fa-indent", title: "2. 十の位は左にずらす", text: "十の位を計算するときは、書く場所を１つ左にずらそう！" },
+                        { icon: "fa-plus", title: "3. さいごに足し算", text: "計算した途中（とちゅう）の答えを全部足せば完成！" }
+                    ]
+                },
+                'div': {
+                    title: "わり算の筆算のポイント（た・か・ひ・お）",
+                    items: [
+                        { icon: "fa-chart-line", title: "1. 上の位から（たてる）", text: "わり算だけは、一番左の「大きな位」から商を立てるよ！" },
+                        { icon: "fa-arrows-rotate", title: "2. かける・ひく", text: "「商×割る数」を計算して下に書き、引き算をしよう！" },
+                        { icon: "fa-arrow-down", title: "3. おろしてくる", text: "次の位の数字を下に「おろして」きて、同じ計算をくり返そう！" }
+                    ]
+                }
+            };
+
+            const g = guides[currentOp];
+            titleEl.innerText = g.title;
+
+            contentEl.innerHTML = g.items.map(item => `
+                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 flex flex-col gap-1.5">
+                    <div class="flex items-center gap-2 font-bold text-slate-800">
+                        <i class="fa-solid ${item.icon} text-emerald-600"></i>
+                        <span>${item.title}</span>
+                    </div>
+                    <p class="text-slate-600 text-xs leading-relaxed">${item.text}</p>
+                </div>
+            `).join('');
+        }
+
+        // 初期化ロード
+        window.onload = function() {
+            setOp('add');
+        };
+    </script>
+</body>
+</html>
