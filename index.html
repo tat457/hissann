@@ -818,6 +818,12 @@
                 return;
             }
 
+            // 練習中に説明だけのステップへ戻っても、次の入力ステップを即座に表示する。
+            if (currentMode === 'practice' && !isPracticeInputStep(steps[currentStepIndex])) {
+                const nextInputStep = firstPracticeInputIndex(currentStepIndex + 1);
+                if (nextInputStep >= 0) currentStepIndex = nextInputStep;
+            }
+
             const step = steps[currentStepIndex];
 
             document.getElementById('step-counter').innerText = currentStepIndex + 1;
@@ -1486,9 +1492,32 @@
             updateGuide();
         }
 
+        function isPracticeInputStep(step) {
+            if (!step) return false;
+            if (currentOp === 'div') {
+                const state = step.divState || {};
+                const lastRow = state.rows && state.rows[state.rows.length - 1];
+                if ((step.title || '').startsWith('①')) return state.quotientMap && state.quotientMap[state.activeCol] !== undefined;
+                if ((step.title || '').startsWith('②')) return lastRow && lastRow.type === 'prod';
+                return (step.title || '').startsWith('③') && lastRow && lastRow.type === 'sub';
+            }
+            return Array.isArray(step.activeCols) && step.activeCols.some(col => step.answers && step.answers[col] !== undefined);
+        }
+
+        function firstPracticeInputIndex(fromIndex = 0) {
+            const index = steps.findIndex((step, stepIndex) => stepIndex >= fromIndex && isPracticeInputStep(step));
+            return index;
+        }
+
         function setMode(mode) {
             currentMode = mode;
             stopAutoPlay();
+
+            // 練習モードは、説明だけの最初の画面ではなく、最初に入力できる手順から始める。
+            if (mode === 'practice') {
+                const firstInputStep = firstPracticeInputIndex();
+                if (firstInputStep >= 0) currentStepIndex = firstInputStep;
+            }
 
             const learnBtn = document.getElementById('mode-learn-btn');
             const practiceBtn = document.getElementById('mode-practice-btn');
@@ -1592,6 +1621,11 @@
 
             if (currentOp === 'sub' && v1 < v2) {
                 showToast("ひき算は上の数字（左）を大きくしてね！");
+                return;
+            }
+
+            if (currentOp === 'div' && v1 < v2) {
+                showToast("わり算は、わられる数（左）をわる数以上にしてね！");
                 return;
             }
 
@@ -1767,5 +1801,193 @@
             setOp('add');
         };
     </script>
+<!-- 完全修正版: 元のデザインを保ったまま、入力と採点を安全に置き換える -->
+<script>
+(() => {
+    'use strict';
+    const baseDivisionRenderer = window.renderDivisionBoard;
+    const inputClass = 'w-full h-full text-center bg-yellow-100 border-2 border-amber-400 rounded-xl font-bold text-emerald-700 focus:outline-none shadow-inner p-0';
+
+    function safeDigitInput(expected, id, label) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.inputMode = 'numeric';
+        input.pattern = '[0-9]*';
+        input.maxLength = 1;
+        input.autocomplete = 'off';
+        input.className = inputClass;
+        input.id = id;
+        input.dataset.expected = String(expected);
+        input.setAttribute('aria-label', label || '数字を入力');
+        input.addEventListener('input', () => {
+            input.value = input.value.replace(/[^0-9]/g, '').slice(0, 1);
+            lastFocusedInput = input;
+            if (input.value) focusNextInput(input);
+        });
+        input.addEventListener('focus', () => { lastFocusedInput = input; });
+        return input;
+    }
+
+    function focusNextInput(input) {
+        const inputs = [...document.querySelectorAll('#calculation-board input')];
+        const next = inputs[inputs.indexOf(input) + 1];
+        if (next) next.focus();
+    }
+
+    function addNumberCells(parent, value, prefix, label) {
+        String(value).split('').forEach((digit, index) => {
+            const cell = createDigitCell();
+            cell.classList.add('highlight-active');
+            cell.appendChild(safeDigitInput(digit, `${prefix}-${index}`, label));
+            parent.appendChild(cell);
+        });
+    }
+
+    function buildDivisionState() {
+        const digits = [...String(num1)].map(Number), quotientMap = {}, rows = [];
+        let current = 0, started = false;
+        digits.forEach((digit, col) => {
+            current = current * 10 + digit;
+            if (!started && current < num2) return;
+            started = true;
+            const q = Math.floor(current / num2), product = q * num2, sub = current - product;
+            quotientMap[col] = q;
+            rows.push({ type: 'prod', val: product, endCol: col });
+            rows.push({ type: 'sub', val: sub, endCol: col, nextDigit: col < digits.length - 1 ? digits[col + 1] : null });
+            current = sub;
+        });
+        return { quotientMap, rows, activeCol: null };
+    }
+
+    // 既存デザインの筆算レイアウトに、ステップごとの黄色い入力マスを重ねる。
+    function renderLongDivision(board, header, divState, stage, isTest) {
+        const state = divState || { quotientMap: {}, rows: [], activeCol: null };
+        const digits = String(num1), width = digits.length;
+        header.textContent = isTest ? 'わり算テスト（商・かけ算・ひき算・おろす数をすべて入力）' : 'わり算の筆算（上の位から順に計算）';
+        const container = document.createElement('div');
+        container.className = 'flex flex-col items-start font-mono text-xl sm:text-3xl text-slate-800 gap-1';
+        const isStage = type => isTest || (stage || '').startsWith(type);
+        const rowQ = document.createElement('div'); rowQ.className = 'flex items-center gap-1 border-b-2 border-slate-800 pb-1 w-full';
+        const spacer = document.createElement('div'); spacer.className = 'min-w-[50px] sm:min-w-[70px]'; rowQ.appendChild(spacer);
+        for (let col = 0; col < width; col++) {
+            const cell = createDigitCell(); cell.classList.add('border-transparent', 'bg-transparent');
+            if (state.quotientMap[col] !== undefined) {
+                if (isStage('①') && (isTest || state.activeCol === col)) { cell.classList.remove('border-transparent', 'bg-transparent'); cell.classList.add('highlight-active'); cell.appendChild(safeDigitInput(state.quotientMap[col], `div-q-${col}`, '商の数字')); }
+                else { cell.textContent = state.quotientMap[col]; cell.classList.add('text-emerald-600', 'font-black'); }
+            }
+            rowQ.appendChild(cell);
+        }
+        container.appendChild(rowQ);
+        const main = document.createElement('div'); main.className = 'flex items-center gap-1 w-full';
+        const divisor = document.createElement('div'); divisor.className = 'min-w-[50px] sm:min-w-[70px] text-right font-extrabold text-slate-600 pr-1'; divisor.textContent = `${num2} )`; main.appendChild(divisor);
+        for (const digit of digits) { const cell = createDigitCell(); cell.textContent = digit; main.appendChild(cell); }
+        container.appendChild(main);
+        state.rows.forEach((row, rowIndex) => {
+            const rowEl = document.createElement('div'); rowEl.className = 'flex items-center gap-1 w-full'; if (row.type === 'prod') rowEl.classList.add('border-b', 'border-slate-400');
+            const gap = document.createElement('div'); gap.className = 'min-w-[50px] sm:min-w-[70px]'; rowEl.appendChild(gap);
+            const value = String(row.val), start = row.endCol - value.length + 1;
+            const active = isStage(row.type === 'prod' ? '②' : '③') && (isTest || rowIndex === state.rows.length - 1);
+            for (let col = 0; col < width; col++) {
+                const cell = createDigitCell();
+                if (col >= start && col <= row.endCol) {
+                    const digit = value[col - start];
+                    if (active) { cell.classList.add('highlight-active'); cell.appendChild(safeDigitInput(digit, `div-${row.type}-${rowIndex}-${col}`, row.type === 'prod' ? 'かけ算の数字' : 'ひき算の数字')); }
+                    else { cell.textContent = digit; cell.classList.add(row.type === 'prod' ? 'text-slate-500' : 'text-slate-800'); }
+                } else if (row.type === 'sub' && row.nextDigit !== null && col === row.endCol + 1) {
+                    if (active) { cell.classList.add('highlight-active'); cell.appendChild(safeDigitInput(row.nextDigit, `div-down-${rowIndex}-${col}`, 'おろす数字')); }
+                    else { cell.textContent = row.nextDigit; cell.classList.add('text-emerald-600', 'bg-emerald-50'); }
+                } else cell.classList.add('border-transparent', 'bg-transparent');
+                rowEl.appendChild(cell);
+            }
+            container.appendChild(rowEl);
+        });
+        board.appendChild(container);
+    }
+
+    window.renderDivisionBoard = function(board, header, step) {
+        if (currentMode !== 'practice') { baseDivisionRenderer(board, header, step); return; }
+        renderLongDivision(board, header, step.divState, step.title, false);
+        setTimeout(attachInputEvents, 0);
+    };
+
+    window.renderTestDivisionBoard = function() {
+        const board = document.getElementById('calculation-board');
+        const header = document.getElementById('place-value-header');
+        board.replaceChildren();
+        renderLongDivision(board, header, buildDivisionState(), '', true);
+    };
+
+    window.attachInputEvents = function() {
+        const inputs = [...document.querySelectorAll('#calculation-board input')];
+        inputs.forEach(input => {
+            input.type = 'text'; input.inputMode = 'numeric'; input.pattern = '[0-9]*'; input.maxLength = 1;
+            input.addEventListener('focus', () => { lastFocusedInput = input; });
+            input.addEventListener('input', () => { input.value = input.value.replace(/[^0-9]/g, '').slice(0, 1); lastFocusedInput = input; });
+        });
+        if (inputs[0]) { inputs[0].focus(); lastFocusedInput = inputs[0]; }
+    };
+
+    window.pressKey = function(num) {
+        const input = document.contains(lastFocusedInput) ? lastFocusedInput : document.querySelector('#calculation-board input');
+        if (!input) return;
+        input.value = String(num).replace(/[^0-9]/g, '').slice(0, 1);
+        lastFocusedInput = input; focusNextInput(input);
+    };
+    window.backspaceKey = function() { if (lastFocusedInput && document.contains(lastFocusedInput)) { lastFocusedInput.value = ''; lastFocusedInput.focus(); } };
+
+    window.checkPracticeAnswer = function() {
+        const step = steps[currentStepIndex];
+        const inputs = [...document.querySelectorAll('#calculation-board input')];
+        const message = document.getElementById('practice-msg');
+        if (!step) return;
+        if (inputs.length === 0) {
+            message.textContent = 'この説明を確認したら、次の手順へ進むよ。';
+            message.className = 'text-sm font-bold text-amber-600';
+            setTimeout(() => { message.textContent = ''; nextStep(); }, 350);
+            return;
+        }
+        let correct = true;
+        inputs.forEach(input => {
+            let expected = input.dataset.expected;
+            if (expected === undefined) {
+                const match = input.id.match(/practice-input-(\d+)$/);
+                expected = match && step.answers ? String(step.answers[Number(match[1])]) : undefined;
+            }
+            if (expected === undefined || input.value === '' || input.value !== expected) correct = false;
+        });
+        if (correct) { playSound('success'); message.textContent = '🎉 せいかい！その調子！'; message.className = 'text-sm font-bold text-emerald-600 animate-bounce'; setTimeout(() => { message.textContent = ''; nextStep(); }, 700); }
+        else { playSound('error'); message.textContent = '空欄や数字を確認して、もう一度やってみよう！'; message.className = 'text-sm font-bold text-rose-600'; }
+    };
+
+    window.checkTestAnswer = function() {
+        const inputs = [...document.querySelectorAll('#calculation-board input')];
+        const message = document.getElementById('practice-msg');
+        const expected = new Map();
+        if (currentOp === 'div') {
+            inputs.forEach(input => expected.set(input, input.dataset.expected));
+        } else if (currentOp === 'mul' && String(num2).length > 1) {
+            const last = steps[steps.length - 1];
+            (last.partialRows || []).forEach((row, r) => Object.entries(row).forEach(([col, value]) => expected.set(document.getElementById(`test-input-p-${r}-${col}`), String(value))));
+            Object.entries(last.finalAns || {}).forEach(([col, value]) => expected.set(document.getElementById(`test-input-final-${col}`), String(value)));
+        } else {
+            const result = String(currentOp === 'add' ? num1 + num2 : currentOp === 'sub' ? num1 - num2 : num1 * num2);
+            const maxLen = Math.max(String(num1).length, String(num2).length) + 1;
+            [...result].forEach((digit, i) => expected.set(document.getElementById(`test-input-${maxLen - result.length + i}`), digit));
+        }
+        const targets = [...expected.entries()].filter(([input]) => input);
+        const wrong = targets.find(([input, value]) => input.value !== value);
+        if (targets.length === 0 || wrong) {
+            playSound('error'); testStreak = 0; document.getElementById('test-streak').textContent = testStreak;
+            message.textContent = targets.some(([input]) => !input.value) ? '空欄があります。途中計算もすべて入力してね！' : '途中計算か答えがちがうよ。筆算を見直そう！';
+            message.className = 'text-sm font-bold text-rose-600'; wrong?.[0].focus(); return;
+        }
+        playSound('success'); confetti({ particleCount: 100, spread: 80, origin: { y: 0.6 } });
+        testStreak++; testScore += 100 + testStreak * 20;
+        document.getElementById('test-streak').textContent = testStreak; document.getElementById('test-score').textContent = testScore;
+        message.textContent = `🎉 だいせいかい！ (+${100 + testStreak * 20}pt)`; message.className = 'text-base font-extrabold text-emerald-600 animate-bounce';
+        setTimeout(() => { message.textContent = ''; generateRandomProblem(); }, 1200);
+    };
+})();
+</script>
 </body>
 </html>
